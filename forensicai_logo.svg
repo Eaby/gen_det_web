@@ -1,0 +1,137 @@
+<svg width="350" height="140" viewBox="0 0 350 140" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gradient for main shield background -->
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4285f4;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1a73e8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0d47a1;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Evidence scanner gradient -->
+    <linearGradient id="scannerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#ea4335;stop-opacity:0" />
+      <stop offset="50%" style="stop-color:#ea4335;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ea4335;stop-opacity:0" />
+    </linearGradient>
+    
+    <!-- Text gradient (Google colors) -->
+    <linearGradient id="textGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4285f4;stop-opacity:1" />
+      <stop offset="33%" style="stop-color:#ea4335;stop-opacity:1" />
+      <stop offset="66%" style="stop-color:#fbbc04;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#34a853;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Digital forensics pattern -->
+    <pattern id="forensicPattern" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="none"/>
+      <circle cx="4" cy="4" r="0.5" fill="#fbbc04" opacity="0.3"/>
+    </pattern>
+  </defs>
+  
+  <!-- Background shield shape for security/forensics -->
+  <path d="M30 25 Q30 15 40 15 L80 15 Q90 15 90 25 L90 85 Q90 100 75 105 L45 105 Q30 100 30 85 Z" 
+        fill="url(#shieldGradient)" stroke="#dadce0" stroke-width="2"/>
+  
+  <!-- Digital evidence grid pattern -->
+  <rect x="32" y="18" width="56" height="85" fill="url(#forensicPattern)"/>
+  
+  <!-- Magnifying glass with digital overlay -->
+  <circle cx="60" cy="50" r="18" fill="none" stroke="#fbbc04" stroke-width="3"/>
+  <circle cx="60" cy="50" r="12" fill="rgba(251,188,4,0.1)" stroke="#fbbc04" stroke-width="1" stroke-dasharray="2,2"/>
+  <line x1="74" y1="64" x2="85" y2="75" stroke="#fbbc04" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Evidence scanner beam -->
+  <rect x="50" y="45" width="20" height="2" fill="url(#scannerGradient)">
+    <animateTransform attributeName="transform" type="translate" 
+                      values="0,0; 0,10; 0,0" dur="2s" repeatCount="indefinite"/>
+  </rect>
+  
+  <!-- Digital evidence elements -->
+  <!-- Image evidence -->
+  <g transform="translate(35,30)">
+    <rect width="12" height="9" fill="#34a853" rx="1" opacity="0.8"/>
+    <rect width="8" height="6" x="2" y="1.5" fill="white" rx="0.5"/>
+    <circle cx="4" cy="4" r="1" fill="#34a853"/>
+    <text x="6" y="15" font-family="monospace" font-size="6" fill="#5f6368">IMG</text>
+  </g>
+  
+  <!-- Video evidence -->
+  <g transform="translate(35,60)">
+    <rect width="12" height="9" fill="#ea4335" rx="1" opacity="0.8"/>
+    <polygon points="5,3 5,8 9,5.5" fill="white"/>
+    <text x="6" y="15" font-family="monospace" font-size="6" fill="#5f6368">VID</text>
+  </g>
+  
+  <!-- Text evidence -->
+  <g transform="translate(35,90)">
+    <rect width="12" height="9" fill="#4285f4" rx="1" opacity="0.8"/>
+    <g stroke="white" stroke-width="0.5">
+      <line x1="3" y1="3" x2="9" y2="3"/>
+      <line x1="3" y1="5" x2="8" y2="5"/>
+      <line x1="3" y1="7" x2="9" y2="7"/>
+    </g>
+    <text x="6" y="15" font-family="monospace" font-size="6" fill="#5f6368">TXT</text>
+  </g>
+  
+  <!-- AI Detection indicators -->
+  <g transform="translate(75,35)">
+    <circle cx="0" cy="0" r="3" fill="#ea4335"/>
+    <text x="0" y="1" font-family="Arial" font-size="4" fill="white" text-anchor="middle">AI</text>
+  </g>
+  
+  <g transform="translate(75,55)">
+    <circle cx="0" cy="0" r="3" fill="#34a853"/>
+    <text x="-1" y="1" font-family="Arial" font-size="3" fill="white" text-anchor="middle">NAT</text>
+  </g>
+  
+  <!-- Forensic analysis waves -->
+  <g stroke="#fbbc04" stroke-width="1" fill="none" opacity="0.6">
+    <path d="M95 40 Q100 35 105 40 Q110 45 115 40">
+      <animate attributeName="d" values="M95 40 Q100 35 105 40 Q110 45 115 40;M95 40 Q100 45 105 40 Q110 35 115 40;M95 40 Q100 35 105 40 Q110 45 115 40" dur="1.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M95 50 Q100 45 105 50 Q110 55 115 50">
+      <animate attributeName="d" values="M95 50 Q100 45 105 50 Q110 55 115 50;M95 50 Q100 55 105 50 Q110 45 115 50;M95 50 Q100 45 105 50 Q110 55 115 50" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  
+  <!-- Hash/Checksum visualization -->
+  <g transform="translate(95,70)" font-family="monospace" font-size="4" fill="#5f6368">
+    <text x="0" y="0">MD5:</text>
+    <text x="0" y="6">A1B2</text>
+    <text x="0" y="12">SHA:</text>
+    <text x="0" y="18">9F3E</text>
+  </g>
+  
+  <!-- Application Title -->
+  <text x="140" y="35" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="url(#textGradient)">ForensicAI</text>
+  <text x="140" y="55" font-family="Arial, sans-serif" font-size="14" fill="#5f6368">Multi-Modal Detection & Analysis</text>
+  <text x="140" y="75" font-family="Arial, sans-serif" font-size="12" fill="#80868b">Digital Evidence Platform</text>
+  
+  <!-- Chain of custody indicator -->
+  <g transform="translate(140,90)">
+    <rect width="80" height="12" fill="none" stroke="#dadce0" stroke-width="1" rx="2"/>
+    <rect width="25" height="8" x="2" y="2" fill="#34a853" rx="1"/>
+    <text x="4" y="8" font-family="Arial" font-size="6" fill="white">VERIFIED</text>
+    <circle cx="35" cy="6" r="2" fill="#fbbc04"/>
+    <circle cx="45" cy="6" r="2" fill="#fbbc04"/>
+    <circle cx="55" cy="6" r="2" fill="#dadce0"/>
+  </g>
+  
+
+  
+
+  
+  <!-- Digital fingerprint -->
+  <g transform="translate(280,80)" stroke="#4285f4" stroke-width="0.5" fill="none" opacity="0.7">
+    <ellipse cx="15" cy="10" rx="8" ry="12"/>
+    <ellipse cx="15" cy="10" rx="6" ry="9"/>
+    <ellipse cx="15" cy="10" rx="4" ry="6"/>
+    <ellipse cx="15" cy="10" rx="2" ry="3"/>
+  </g>
+  
+  <!-- Evidence integrity indicators -->
+  <circle cx="320" cy="100" r="3" fill="#34a853"/>
+  <circle cx="330" cy="100" r="3" fill="#34a853"/>
+  <circle cx="340" cy="100" r="3" fill="#fbbc04"/>
+</svg>

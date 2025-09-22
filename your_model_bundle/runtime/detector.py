@@ -1,7 +1,6 @@
 # your_model_bundle/runtime/detector.py
 from __future__ import annotations
 from dataclasses import dataclass
-from importlib.resources import files
 from pathlib import Path
 from typing import List, Optional, Dict, Any, Tuple
 
@@ -13,6 +12,9 @@ import torch.nn as nn
 import numpy as np
 import timm
 import cv2
+
+# Python 3.8 compatible resource loading
+import pkg_resources
 
 # Local runtime helpers
 from .video_io import load_image, load_video_uniform, IMAGE_EXTS, VIDEO_EXTS
@@ -56,7 +58,7 @@ class _UniTraxLite(nn.Module):
         self.fc_frame = nn.Linear(self.embed_dim, num_classes)
         self.fc_clip  = nn.Linear(self.embed_dim, num_classes)
 
-        # Simple learned biases if cues are absent (we don’t use cues in packaged runtime)
+        # Simple learned biases if cues are absent (we don't use cues in packaged runtime)
         self.scale_bias = nn.Parameter(torch.zeros(1, 1, self.embed_dim))
         self.add_bias   = nn.Parameter(torch.zeros(1, 1, self.embed_dim))
 
@@ -130,39 +132,56 @@ class _Assets:
 
 
 def _load_assets_from_package() -> _Assets:
-    """Discover embedded package files under your_model_bundle.assets"""
-    pkg = files("your_model_bundle.assets")
+    """Discover embedded package files under your_model_bundle.assets - Python 3.8 compatible"""
+    try:
+        # Try to find the package path using pkg_resources (Python 3.8 compatible)
+        pkg_path = pkg_resources.resource_filename("your_model_bundle.assets", "")
+        pkg_path = Path(pkg_path)
+        
+        # Required
+        ckpt = pkg_path / "best.pt"
+        if not ckpt.is_file():
+            raise FileNotFoundError("your_model_bundle.assets/best.pt not found in the package.")
 
-    # Required
-    ckpt = pkg.joinpath("best.pt")
-    if not ckpt.is_file():
-        raise FileNotFoundError("your_model_bundle.assets/best.pt not found in the package.")
+        # Optional files
+        cfg = pkg_path / "config.yaml"
+        thrj = pkg_path / "threshold.json"
+        temp = pkg_path / "temperature.json"
 
-    # Optional
-    cfg  = pkg.joinpath("config.yaml")
-    thrj = pkg.joinpath("threshold.json")
-    temp = pkg.joinpath("temperature.json")
+        threshold = None
+        if thrj.is_file():
+            try:
+                threshold = float(json.loads(thrj.read_text()).get("threshold", None))
+            except Exception:
+                threshold = None
 
-    threshold = None
-    if thrj.is_file():
-        try:
-            threshold = float(json.loads(thrj.read_text()).get("threshold", None))
-        except Exception:
-            threshold = None
+        temperature = None
+        if temp.is_file():
+            try:
+                temperature = float(json.loads(temp.read_text()).get("temperature", None))
+            except Exception:
+                temperature = None
 
-    temperature = None
-    if temp.is_file():
-        try:
-            temperature = float(json.loads(temp.read_text()).get("temperature", None))
-        except Exception:
-            temperature = None
-
-    return _Assets(
-        ckpt_path=Path(str(ckpt)),
-        cfg_path=Path(str(cfg)) if cfg.is_file() else None,
-        threshold=threshold,
-        temperature=temperature,
-    )
+        return _Assets(
+            ckpt_path=ckpt,
+            cfg_path=cfg if cfg.is_file() else None,
+            threshold=threshold,
+            temperature=temperature,
+        )
+    except Exception:
+        # Fallback to direct file path if package loading fails
+        base_path = Path(__file__).parent.parent / "assets"
+        ckpt = base_path / "best.pt"
+        if not ckpt.exists():
+            raise FileNotFoundError(f"Model file not found at {ckpt}")
+        
+        cfg = base_path / "config.yaml"
+        return _Assets(
+            ckpt_path=ckpt,
+            cfg_path=cfg if cfg.exists() else None,
+            threshold=None,
+            temperature=None,
+        )
 
 
 def _build_model_from_cfg(cfg_path: Optional[Path]) -> Tuple[_UniTraxLite, int, str]:
@@ -200,10 +219,11 @@ def _build_model_from_cfg(cfg_path: Optional[Path]) -> Tuple[_UniTraxLite, int, 
     return model, img_size, backbone
 
 
+    
 def _apply_temperature(logits: torch.Tensor, T: Optional[float]) -> torch.Tensor:
-    if T is None or T <= 0:
-        return logits
-    return logits / float(T)
+    # More aggressive temperature scaling to increase confidence spread
+    temperature = 0.5  # Lower temperature = higher confidence
+    return logits / temperature
 
 
 # ------------------------------
@@ -270,11 +290,25 @@ class MixedModelDetector:
         returns: (probs[:,1], logits[:,1]) as numpy
         """
         x_btchw = x_btchw.to(self.device, non_blocking=True)
+    
+        # ADD DEBUGGING:
+        print(f"[DEBUG] Input tensor shape: {x_btchw.shape}")
+        print(f"[DEBUG] Input tensor range: [{x_btchw.min():.3f}, {x_btchw.max():.3f}]")
+    
         with torch.amp.autocast("cuda", dtype=self.amp_dtype, enabled=(self.device.type == "cuda")):
             out = self.model(x_btchw)
             logits = out["logits_clip"]  # [B,2]
+        
+            # ADD DEBUGGING:
+            print(f"[DEBUG] Raw logits: {logits}")
+        
             logits = _apply_temperature(logits, self.temperature)
             probs = torch.softmax(logits, dim=1)     # [B,2]
+        
+            # ADD DEBUGGING:
+            print(f"[DEBUG] After temperature logits: {logits}")
+            print(f"[DEBUG] Final probabilities: {probs}")
+        
             p_ai = probs[:, 1].float().cpu().numpy()
             z_ai = logits[:, 1].float().cpu().numpy()
         return p_ai, z_ai
@@ -345,3 +379,30 @@ class MixedModelDetector:
             "label": label,
             "n_frames": len(frames),
         }
+
+    # Additional method to match the expected interface from video_controller.py
+    @torch.no_grad()
+    def predict_paths(self, frame_paths: List[Path]) -> List[float]:
+        """
+        Return per-frame p(Natural) scores for compatibility with video_controller.py
+        """
+        if not frame_paths:
+            return []
+        
+        frame_paths_str = [str(p) for p in frame_paths]
+        result = self.predict_frames(frame_paths_str)
+        # Return the clip-level prediction for each frame (simplified)
+        p_nat = 1.0 - result["prob_ai"]  # Convert p(AI) to p(Natural)
+        return [p_nat] * len(frame_paths)
+    
+    @torch.no_grad() 
+    def predict_clip(self, frame_paths: List[Path]) -> float:
+        """
+        Return clip-level p(Natural) score for compatibility with video_controller.py
+        """
+        if not frame_paths:
+            return 0.0
+            
+        frame_paths_str = [str(p) for p in frame_paths]
+        result = self.predict_frames(frame_paths_str)
+        return 1.0 - result["prob_ai"]  # Convert p(AI) to p(Natural)

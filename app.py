@@ -18,13 +18,13 @@ with open(CFG_PATH, "r") as f:
     CFG = yaml.safe_load(f)
 
 ui_cfg = CFG.get("ui", {})
-title_from_cfg = ui_cfg.get("title", "Synthetic Data Detection Hub")
+title_from_cfg = ui_cfg.get("title", "Synthetic Content Detector")
 dark_default = ui_cfg.get("dark_mode_default", True)
 
 # ------------------------- Helpers -----------------------------
 def _prefill_mixed_ckpt_path():
     # Default Mixed model .pt path (spaces are OK)
-    return "/media/eaby/Trained Files from New model/eva224_tt_balanced/best.pt"
+    return "/rm_eaby/000_CG_LatestGUI_DeepDetect/generative_detector_webui/your_model_bundle/assets/best.pt"
 
 def _map_model_kind(kind: str) -> str:
     """Map UI dropdown labels to internal tokens expected by the video pipeline."""
@@ -114,7 +114,7 @@ with demo:
     ]
 
     video_outputs = [
-        C["v_out_dir"], C["v_i_g"], C["v_m_g"], C["v_lm_g"], C["v_fx_g"], C["v_en_g"], C["v_sc_g"],
+        C["v_out_dir"], C["v_stats"], C["v_uniform_g"], C["v_i_g"], C["v_m_g"], C["v_lm_g"], C["v_fx_g"], C["v_en_g"], C["v_sc_g"],
         C["v_plot"], C["v_anomaly_dd"], C["v_show_fr"],
         C["v_report_html"], C["v_logs"], C["v_verdict_html"],
     ]
