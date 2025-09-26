@@ -54,7 +54,9 @@ def _run_video_wrapper(
         sample_n=sample_n,
         z_sigma=z_sigma,
     )
-
+def _prefill_text_ckpt_path():
+    # Your local DeepSeek folder
+    return "checkpoints/deepseek-8b"
 # ------------------------- Build UI ----------------------------
 C = build_hub(app_title=title_from_cfg, dark_default=dark_default, css_logo=True)
 demo = C["demo"]
@@ -63,6 +65,9 @@ with demo:
     # Prefill Mixed model path on load (video page)
     if C.get("v_ckpt_path"):
         demo.load(fn=_prefill_mixed_ckpt_path, inputs=None, outputs=[C["v_ckpt_path"]])
+    
+    if C.get("t_ckpt_path"):
+        demo.load(fn=_prefill_text_ckpt_path, inputs=None, outputs=[C["t_ckpt_path"]])
 
     # ---------- Landing → Page navigation ----------
     def _nav(to_page: str):
@@ -87,14 +92,43 @@ with demo:
     C["btn_back_from_vid"].click(lambda: _nav("landing"), outputs=[C["landing"], C["page_image"], C["page_video"], C["page_text"]], queue=False)
     C["btn_back_from_txt"].click(lambda: _nav("landing"), outputs=[C["landing"], C["page_image"], C["page_video"], C["page_text"]], queue=False)
 
-    # ---------- IMAGE page wiring (unchanged logic) ----------
+
+    # ---------- IMAGE page wiring ----------
     C["img_btn"].click(
-        fn=run_single_image,
-        inputs=[C["img_input"], C["i_ckpt_path"], C["i_threshold"], C["i_device"]],
-        outputs=[C["img_gallery"], C["img_html"]],
-        queue=True,
-        concurrency_limit=2,  # allow 2 image jobs at once
-    )
+    fn=run_single_image,
+    inputs=[
+        C["img_input"],           # Image
+        C["i_ckpt_path"],         # ResNet ckpt (base CNN)
+        C["i_dkl_ckpt_path"],     # DKL ckpt
+        C["i_inducing_path"],     # Inducing points
+        C["i_threshold"],         # classifier decision threshold (pNatural)
+        C["i_device"],            # device
+
+        # Fisher thresholds (inverse)
+        C["i_uq_thr_total"],
+        C["i_uq_thr_frob"],
+        C["i_uq_thr_entropy"],
+
+        # GP variance threshold
+        C["i_gp_thr_var"],
+
+        # MC Dropout config + thresholds
+        C["i_mc_samples"],
+        C["i_mc_temp"],
+        C["i_mc_thr_entropy"],
+        C["i_mc_thr_knowledge"],
+
+        # Combined uncertainty
+        C["i_scaler_path"],
+        C["i_combined_thr"],
+    ],
+    outputs=[C["img_gallery"], C["img_html"]],
+    queue=True,
+    concurrency_limit=2,
+)
+
+
+
 
     # ---------- VIDEO page wiring (mixed/video) ----------
     video_inputs = [
@@ -144,5 +178,5 @@ if __name__ == "__main__":
         show_error=True,
         max_threads=8,  # total worker threads for background jobs
         inbrowser=False,
-        debug=False,
+        debug=False,                
     )

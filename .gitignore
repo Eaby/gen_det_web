@@ -27,3 +27,4 @@ build/
 processed_frames/
 ui/assets/
 your_model_bundle/assets/
+checkpoints/

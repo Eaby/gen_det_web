@@ -315,36 +315,54 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
                     btn_go_text = gr.Button("Start Text Check", variant="primary", elem_id="cta")
 
 
-        # ---------------- Image Page ----------------
-
+        # ---------------- Image Page ---------------
         with gr.Column(visible=False, elem_id="page-image") as page_image:
-
             with gr.Row():
-
                 gr.Markdown("## Image Check")
-
                 btn_back_from_img = gr.Button("← Back", elem_id="back-btn")
 
             with gr.Row():
-
                 img_input = gr.Image(label="Upload an image", type="pil", elem_id="tight")
 
             with gr.Row():
-
-                i_ckpt_path = gr.Textbox(label="Model checkpoint (.ckpt / .pt)", placeholder="Path to image model", lines=1)
+                i_ckpt_path = gr.Textbox(label="Model checkpoint (.ckpt / .pt)", placeholder="Path to image model",value="checkpoints/multiple_resnet50-epoch=59.ckpt", lines=1)
 
             with gr.Row():
-
                 i_device = gr.Dropdown(["auto","cpu","cuda"], value="auto", label="Device")
-
                 i_threshold = gr.Slider(0.05, 0.95, value=0.50, step=0.01, label="Decision threshold")
-
                 img_btn = gr.Button("Analyze Image", variant="primary")
 
-            img_gallery = gr.Gallery(label="Result", columns=1, height=280)
+            # NEW: DKL + inducing paths
+            with gr.Row():
+                i_dkl_ckpt_path = gr.Textbox(label="DKL checkpoint (.ckpt)", placeholder="/path/to/dkl_model.ckpt",value="checkpoints/dkl_model_v1_combined_dataset-epoch=09.ckpt",lines=1)
+                i_inducing_path = gr.Textbox(label="Inducing points (.pt)", placeholder="/path/to/inducing_points.pt",value="checkpoints/inducing_features.pt", lines=1)
 
+            # Fisher thresholds (inverse)
+            with gr.Row():
+                i_uq_thr_total = gr.Number(value=0.0024100505549871274, label="UQ threshold — 1 / Total Fisher (accept if <)")
+                i_uq_thr_frob = gr.Number(value=0.010835060861957227, label="UQ threshold — 1 / Frobenius (accept if <)")
+                i_uq_thr_entropy = gr.Number(value=0.3370312841252959, label="UQ threshold — 1 / Entropy (accept if <)")
+
+            # NEW: GP threshold
+            with gr.Row():
+                i_gp_thr_var = gr.Number(value=0.07583258325832584, label="UQ threshold — GP Variance (accept if <)")
+
+            # MC Dropout config + thresholds
+            with gr.Row():
+                i_mc_samples = gr.Number(value=20, label="MC Dropout samples (passes)")
+                i_mc_temp = gr.Number(value=5.0, label="MC temperature (T)")
+                i_mc_thr_entropy = gr.Number(value=6.836786925070622e-05, label="UQ threshold — MC Entropy of Expected (accept if <)")
+                i_mc_thr_knowledge = gr.Number(value=5.444719903611622e-05, label="UQ threshold — MC Knowledge Unc. (accept if <)")
+
+            # Combined uncertainty
+            with gr.Row():
+                i_scaler_path = gr.Textbox(value="checkpoints/standard_scaler_full.pkl", label="(Optional) StandardScaler .pkl")
+                i_combined_thr = gr.Number(value=10.0, label="Combined Uncertainty threshold (accept if <)")
+
+            img_gallery = gr.Gallery(label="Result", columns=1, height=280)
             img_html = gr.HTML(label="Summary")
 
+        
 
         # ---------------- Video Page ----------------
 
@@ -525,74 +543,86 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
 
     # Return all handles in a dict
 
-    return {
-
+        return {
         # root
-
         "demo": demo,
 
         # containers
-
         "landing": landing,
-
         "page_image": page_image,
-
         "page_video": page_video,
-
         "page_text": page_text,
 
         # theme toggle
-
         "btn_theme": btn_theme,
 
         # landing buttons
-
         "btn_go_image": btn_go_image,
-
         "btn_go_video": btn_go_video,
-
         "btn_go_text": btn_go_text,
 
         # back buttons
-
         "btn_back_from_img": btn_back_from_img,
-
         "btn_back_from_vid": btn_back_from_vid,
-
         "btn_back_from_txt": btn_back_from_txt,
 
-        # image page
-
-        "img_input": img_input, "i_ckpt_path": i_ckpt_path, "i_device": i_device, "i_threshold": i_threshold,
-
-        "img_btn": img_btn, "img_gallery": img_gallery, "img_html": img_html,
+        # image page (ALL the ones app.py uses)
+        "img_input": img_input,
+        "i_ckpt_path": i_ckpt_path,
+        "i_dkl_ckpt_path": i_dkl_ckpt_path,
+        "i_inducing_path": i_inducing_path,
+        "i_device": i_device,
+        "i_threshold": i_threshold,
+        "i_uq_thr_total": i_uq_thr_total,
+        "i_uq_thr_frob": i_uq_thr_frob,
+        "i_uq_thr_entropy": i_uq_thr_entropy,
+        "i_gp_thr_var": i_gp_thr_var,
+        "i_mc_samples": i_mc_samples,
+        "i_mc_temp": i_mc_temp,
+        "i_mc_thr_entropy": i_mc_thr_entropy,
+        "i_mc_thr_knowledge": i_mc_thr_knowledge,
+        "i_scaler_path": i_scaler_path,
+        "i_combined_thr": i_combined_thr,
+        "img_btn": img_btn,
+        "img_gallery": img_gallery,
+        "img_html": img_html,
 
         # video page
-
-        "v_video_file": v_video_file, "v_model_kind": v_model_kind, "v_ckpt_path": v_ckpt_path,
-
-        "v_config_file": v_config_file, "v_device": v_device, "v_threshold": v_threshold,
-
-        "v_interval": v_interval, "v_motion_sens": v_motion_sens, "v_lm_jitter": v_lm_jitter,
-
-        "v_entropy_top": v_entropy_top, "v_scene_thr": v_scene_thr, "v_sample_n": v_sample_n, "v_z_sigma": v_z_sigma,
-
+        "v_video_file": v_video_file,
+        "v_model_kind": v_model_kind,
+        "v_ckpt_path": v_ckpt_path,
+        "v_config_file": v_config_file,
+        "v_device": v_device,
+        "v_threshold": v_threshold,
+        "v_interval": v_interval,
+        "v_motion_sens": v_motion_sens,
+        "v_lm_jitter": v_lm_jitter,
+        "v_entropy_top": v_entropy_top,
+        "v_scene_thr": v_scene_thr,
+        "v_sample_n": v_sample_n,
+        "v_z_sigma": v_z_sigma,
         "v_process_btn": v_process_btn,
-
-        "v_stats": v_stats,  # Stats display
-
-        "v_uniform_g": v_uniform_g,  # NEW: Training-aligned uniform frames
-
-        "v_i_g": v_i_g, "v_m_g": v_m_g, "v_lm_g": v_lm_g, "v_fx_g": v_fx_g, "v_en_g": v_en_g, "v_sc_g": v_sc_g,
-
-        "v_plot": v_plot, "v_anomaly_dd": v_anomaly_dd, "v_show_fr": v_show_fr,
-
-        "v_report_html": v_report_html, "v_logs": v_logs, "v_out_dir": v_out_dir, "v_verdict_html": v_verdict_html,
+        "v_stats": v_stats,
+        "v_uniform_g": v_uniform_g,
+        "v_i_g": v_i_g,
+        "v_m_g": v_m_g,
+        "v_lm_g": v_lm_g,
+        "v_fx_g": v_fx_g,
+        "v_en_g": v_en_g,
+        "v_sc_g": v_sc_g,
+        "v_plot": v_plot,
+        "v_anomaly_dd": v_anomaly_dd,
+        "v_show_fr": v_show_fr,
+        "v_report_html": v_report_html,
+        "v_logs": v_logs,
+        "v_out_dir": v_out_dir,
+        "v_verdict_html": v_verdict_html,
 
         # text page
-
-        "t_input": t_input, "t_ckpt_path": t_ckpt_path, "t_device": t_device, "t_threshold": t_threshold,
-
-        "t_btn": t_btn, "t_html": t_html,
-
-    } 
+        "t_input": t_input,
+        "t_ckpt_path": t_ckpt_path,
+        "t_device": t_device,
+        "t_threshold": t_threshold,
+        "t_btn": t_btn,
+        "t_html": t_html,
+    }
