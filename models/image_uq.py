@@ -17,12 +17,55 @@ from models.dkl_train_multiple import DKLModel
 import sys as _sys
 import numpy as _np
 import gpytorch
+import html
 
 # -----------------------------
 # Defaults for combined uncertainty
 # -----------------------------
 _OPT_WEIGHTS = np.array([9.98481455, 9.99999462,1,3.92038116,6.40387324,1], dtype=np.float64)
 _OPT_THRESHOLD = 10.0  # optional default
+
+# -----------------------------
+# Plain-language explanations for each metric (shown as tooltips)
+# -----------------------------
+_EXPLANATIONS = {
+    "1 / Total Fisher": (
+        "Inverse of overall parameter responsiveness to this image. "
+        "Lower = the network’s parameters respond strongly and consistently (more confident). "
+        "Higher = weak/uncertain response (less confident)."
+    ),
+    "1 / Frobenius": (
+        "Inverse of the combined sensitivity strength across parameters. "
+        "Lower = stable, consistent processing of the image. "
+        "Higher = parameters fluctuate more, indicating uncertainty."
+    ),
+    "1 / Fisher Entropy": (  
+        "Inverse of how evenly the model spreads importance across parameters. "
+        "Lower = focused, clear importance on a subset of parameters (more reliable). "
+        "Higher = importance is scattered (less certain)."
+    ),
+    "GP Variance": (
+        "Uncertainty from the Gaussian Process head. "
+        "Lower = the image looks familiar to the model. "
+        "Higher = the image seems unusual or out-of-distribution."
+    ),
+    "MC Entropy of Expected": (
+        "Uncertainty of the average prediction across many dropout runs. "
+        "Lower = the average prediction is confident and consistent. "
+        "Higher = even the average stays uncertain."
+    ),
+    "MC Knowledge Uncertainty": (
+        "Disagreement between predictions across dropout runs. "
+        "Lower = the model’s knowledge is stable for this image. "
+        "Higher = predictions swing across runs (less certain knowledge)."
+    ),
+    "Combined (scaled · weights)": (
+        "Overall uncertainty score combining Fisher (parameter sensitivity), "
+        "GP (statistical uncertainty), and MC Dropout (prediction stability). "
+        "Lower = confident across checks. Higher = multiple signals of uncertainty."
+    ),
+}
+
 
 # -----------------------------
 # Preprocessing (val-style)
@@ -237,6 +280,17 @@ def _collect_fisher_metrics(model: torch.nn.Module, image: Image.Image, device: 
         "fisher_entropy": agg["Entropy-based Measure"],
     }
 
+def _meaning_cell(name: str) -> str:
+    """Small tooltip icon with plain-language meaning."""
+    text = _EXPLANATIONS.get(name, "")
+    # Using title= for a native tooltip; keep the cell narrow.
+    return (
+        f"<td style='text-align:center;width:24px'>"
+        f"<span title=\"{text}\">?</span>"
+        f"</td>"
+    )
+
+
 # -----------------------------
 # Public API used by controller/UI
 # -----------------------------
@@ -244,9 +298,9 @@ def run_single_image_with_fisher(
     image: Image.Image,
     resnet_ckpt: str,
     dkl_ckpt: str,
-    inducing_path: str,
-    threshold: float,
-    device: str,
+    inducing_path: str="",
+    threshold: float=0.5,
+    device: str="auto",
     # Fisher thresholds (inverse)
     uq_thr_total: float = 0.5,
     uq_thr_frob: float = 0.5,
@@ -290,9 +344,10 @@ def run_single_image_with_fisher(
     fisher_entropy_unc = 1.0 / (float(fisher["fisher_entropy"]) + eps)
 
     # GP variance (optional)
-    print("[UQ] Checking GP block:", dkl_ckpt, inducing_path, os.path.exists(dkl_ckpt), os.path.exists(inducing_path))
+    print("[UQ] Checking GP block:", dkl_ckpt, "exists:", os.path.exists(dkl_ckpt))
     gp_var = None
-    if dkl_ckpt and inducing_path and os.path.exists(dkl_ckpt) and os.path.exists(inducing_path):
+    if dkl_ckpt and os.path.exists(dkl_ckpt):
+
         try:
             dkl_model = _load_dkl_model_fixed_inducing(dkl_ckpt, inducing_path, dev)
             gp_var = _gp_variance_single_image(dkl_model, image, dev)
@@ -368,49 +423,110 @@ def run_single_image_with_fisher(
         combined_val = None
         combined_badge = "<em>—</em>"
 
-    # Overall decision = all available checks must accept
-    checks = [
-        (fisher_total_unc   < float(uq_thr_total)),
-        (fisher_frob_unc    < float(uq_thr_frob)),
-        (fisher_entropy_unc < float(uq_thr_entropy)),
-    ]
-    if gp_var is not None:
-        checks.append(gp_var < float(gp_thr_var))
-    if not np.isnan(mc_ent_of_expected):
-        checks.append(mc_ent_of_expected < float(mc_thr_entropy))
-    if not np.isnan(mc_knowledge):
-        checks.append(mc_knowledge < float(mc_thr_knowledge))
+    # # Overall decision = all available checks must accept
+    # checks = [
+    #     (fisher_total_unc   < float(uq_thr_total)),
+    #     (fisher_frob_unc    < float(uq_thr_frob)),
+    #     (fisher_entropy_unc < float(uq_thr_entropy)),
+    # ]
+    # if gp_var is not None:
+    #     checks.append(gp_var < float(gp_thr_var))
+    # if not np.isnan(mc_ent_of_expected):
+    #     checks.append(mc_ent_of_expected < float(mc_thr_entropy))
+    # if not np.isnan(mc_knowledge):
+    #     checks.append(mc_knowledge < float(mc_thr_knowledge))
+    # if combined_val is not None:
+    #     checks.append(combined_val < float(combined_thr))
+    # overall_badge = badge(all(checks))
+        # Overall decision = only Combined Uncertainty
     if combined_val is not None:
-        checks.append(combined_val < float(combined_thr))
-    overall_badge = badge(all(checks))
+        overall_badge = badge(combined_val < float(combined_thr))
+    else:
+        overall_badge = "<em>—</em>"
+
 
     # Summary table
+    # Summary table (4 columns only)
     rows = [
         f"<tr><td>1 / Total Fisher</td><td>{fisher_total_unc:.6f}</td><td>{float(uq_thr_total):.6f}</td><td>{dec_total}</td></tr>",
         f"<tr><td>1 / Frobenius</td><td>{fisher_frob_unc:.6f}</td><td>{float(uq_thr_frob):.6f}</td><td>{dec_frob}</td></tr>",
-        f"<tr><td>1 / Entropy</td><td>{fisher_entropy_unc:.6f}</td><td>{float(uq_thr_entropy):.6f}</td><td>{dec_entropy}</td></tr>",
+        f"<tr><td>1 / Fisher Entropy</td><td>{fisher_entropy_unc:.6f}</td><td>{float(uq_thr_entropy):.6f}</td><td>{dec_entropy}</td></tr>",  # <- rename here if you changed the key
         f"<tr><td>GP Variance</td><td>{(gp_var if gp_var is not None else float('nan')):.6f}</td><td>{float(gp_thr_var):.6f}</td><td>{dec_gp}</td></tr>",
         f"<tr><td>MC Entropy of Expected</td><td>{mc_ent_of_expected:.6f}</td><td>{float(mc_thr_entropy):.6f}</td><td>{dec_mc_ent}</td></tr>",
         f"<tr><td>MC Knowledge Uncertainty</td><td>{mc_knowledge:.6f}</td><td>{float(mc_thr_knowledge):.6f}</td><td>{dec_mc_ku}</td></tr>",
         f"<tr><td><b>Combined (scaled · weights)</b></td><td>{(combined_val if combined_val is not None else float('nan')):.6f}</td><td>{float(combined_thr):.6f}</td><td>{combined_badge}</td></tr>",
     ]
+
+    # Slightly nicer table styling
+    # Build tbody without f-strings (avoids backslash-in-expression issue)
+    tbody_html = ''.join([r.replace('<td', '<td style="padding:8px 10px;"') for r in rows])
+
     table = (
-        "<table style=\"font-size:13px;border-collapse:collapse\">"
-        "<thead><tr>"
-        "<th style=\"text-align:left;padding-right:8px\">Uncertainty</th>"
-        "<th>Value</th><th>Threshold</th><th>Decision</th>"
+        "<table style='font-size:13px;border-collapse:separate;border-spacing:0;min-width:360px;"
+        "border:1px solid #e5e7eb;border-radius:8px;overflow:hidden'>"
+        "<thead style='background:#f3f4f6'>"
+        "<tr>"
+        "<th style='text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb'>Uncertainty</th>"
+        "<th style='padding:8px 10px;border-bottom:1px solid #e5e7eb'>Value</th>"
+        "<th style='padding:8px 10px;border-bottom:1px solid #e5e7eb'>Threshold</th>"
+        "<th style='padding:8px 10px;border-bottom:1px solid #e5e7eb'>Decision</th>"
         "</tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table>"
+        "<tbody>" + tbody_html + "</tbody></table>"
     )
 
-    html = (
-        "<h4>Image Inference</h4>"
-        f"<p>Prediction: <b>{label}</b> (pNatural={pnat:.2f}) · {overall_badge}</p>"
-        "<div style='margin-top:8px'><b>Uncertainty (higher is worse):</b></div>"
-        + table
+
+
+
+    # Explanations box shown on the side (escape text for safety)
+    _expl_items = []
+    # keep display order similar to table:
+    order = [
+        "1 / Total Fisher",
+        "1 / Frobenius",
+        "1 / Fisher Entropy",  # match the rename above
+        "GP Variance",
+        "MC Entropy of Expected",
+        "MC Knowledge Uncertainty",
+        "Combined (scaled · weights)",
+    ]
+    for key in order:
+        if key not in _EXPLANATIONS:  # handle case where you didn't rename
+            continue
+        _expl_items.append(
+            f"<li style='margin:6px 0'><b>{html.escape(key)}:</b> {html.escape(_EXPLANATIONS[key])}</li>"
+        )
+
+    explanations_html = (
+        "<div style='padding:12px 14px;background:#f9fafb;border:1px solid #e5e7eb;"
+        "border-radius:10px;font-size:13px;line-height:1.45;min-width:280px'>"
+        "<div style='font-weight:600;margin-bottom:6px'>What these uncertainties mean</div>"
+        "<ul style='margin:0 0 0 18px;padding:0'>"
+        + "".join(_expl_items) +
+        "</ul>"
+        "<div style='margin-top:10px;font-size:12px;color:#6b7280'>"
+        "Lower values generally indicate higher confidence."
+        "</div>"
+        "</div>"
     )
+
+    # Place table (left) and explanations (right) side-by-side responsively
+    two_col = (
+        "<div style='display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap'>"
+        f"  <div style='flex:1 1 420px'>{table}</div>"
+        f"  <aside style='flex:1 1 320px'>{explanations_html}</aside>"
+        "</div>"
+    )
+
+    html_out = (
+        "<h4>Image Inference</h4>"
+        f"<p>Prediction: <b>{label}</b> (pNatural={pnat:.2f}) · Overall (Combined): {overall_badge}</p>"
+        "<div style='margin-top:8px;margin-bottom:6px'><b>Uncertainty (higher is worse):</b></div>"
+        + two_col
+    )
+
+
     caption = f"{label} (pNatural={pnat:.2f}) · {overall_badge}"
-    return [(image, caption)], html
+    return [(image, caption)], html_out
 
 # Backward-compatible alias (now runs full UQ stack)
 def run_single_image_fisher_only(image: Image.Image, ckpt: str, threshold: float, device: str):

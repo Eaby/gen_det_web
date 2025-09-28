@@ -335,7 +335,7 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
             # NEW: DKL + inducing paths
             with gr.Row():
                 i_dkl_ckpt_path = gr.Textbox(label="DKL checkpoint (.ckpt)", placeholder="/path/to/dkl_model.ckpt",value="checkpoints/dkl_model_v1_combined_dataset-epoch=09.ckpt",lines=1)
-                i_inducing_path = gr.Textbox(label="Inducing points (.pt)", placeholder="/path/to/inducing_points.pt",value="checkpoints/inducing_features.pt", lines=1)
+                # i_inducing_path = gr.Textbox(label="Inducing points (.pt)", placeholder="/path/to/inducing_points.pt",value="checkpoints/inducing_features.pt", lines=1)
 
             # Fisher thresholds (inverse)
             with gr.Row():
@@ -570,7 +570,7 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
         "img_input": img_input,
         "i_ckpt_path": i_ckpt_path,
         "i_dkl_ckpt_path": i_dkl_ckpt_path,
-        "i_inducing_path": i_inducing_path,
+        # "i_inducing_path": i_inducing_path,
         "i_device": i_device,
         "i_threshold": i_threshold,
         "i_uq_thr_total": i_uq_thr_total,

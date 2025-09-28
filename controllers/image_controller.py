@@ -17,7 +17,7 @@ def run_single_image(
     image: Image.Image,
     resnet_ckpt: str,          # i_ckpt_path
     dkl_ckpt_path: str,        # i_dkl_ckpt_path
-    inducing_path: str,        # i_inducing_path
+   
     threshold: float,
     device: str,
     uq_thr_total: float = 0.5,
@@ -35,7 +35,7 @@ def run_single_image(
         image=image,
         resnet_ckpt=resnet_ckpt,
         dkl_ckpt=dkl_ckpt_path,
-        inducing_path=inducing_path,
+        
         threshold=threshold,
         device=device,
         uq_thr_total=float(uq_thr_total),

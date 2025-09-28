@@ -100,7 +100,7 @@ with demo:
         C["img_input"],           # Image
         C["i_ckpt_path"],         # ResNet ckpt (base CNN)
         C["i_dkl_ckpt_path"],     # DKL ckpt
-        C["i_inducing_path"],     # Inducing points
+        # C["i_inducing_path"],     # Inducing points
         C["i_threshold"],         # classifier decision threshold (pNatural)
         C["i_device"],            # device
 
