@@ -36,7 +36,7 @@ def _to_device(device: str) -> torch.device:
 class UniTraxLiteCompat(nn.Module):
     def __init__(
         self,
-        backbone_name: str = "vit_base_patch16_224",
+        backbone_name: str = "eva02_base_patch14_224",
         temporal_type: str = "mean",
         temporal_depth: int = 2,
         temporal_heads: int = 4,

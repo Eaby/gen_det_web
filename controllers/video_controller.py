@@ -15,7 +15,7 @@ import cv2
 import matplotlib.pyplot as plt
 
 # --- USER CONFIGURATION: Set this to your model bundle directory name ---
-MODEL_BUNDLE_DIR_NAME = "your_model_bundle"
+MODEL_BUNDLE_DIR_NAME = "checkpoints.your_model_bundle"
 # -------------------------------------------------------------------------
 
 # Keep this import for the "Video Model" placeholder branch (unchanged)

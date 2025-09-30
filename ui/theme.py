@@ -174,6 +174,17 @@ button.primary:hover{ filter: brightness(1.05); }
 .dark #tabs .tab-nav button[aria-selected="true"]{
   box-shadow: inset 0 -2px 0 0 var(--accent-dark), 0 0 18px rgba(34,211,238,0.20);
 }
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap');
+
+#hub-title h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.7rem;     /* bigger */
+  letter-spacing: 2px;   /* futuristic spacing */
+  font-weight: 650;      /* bold */
+  color: #1a73e8;        /* Google blue */
+  text-transform: uppercase;
+  }
 """
 
 # Simple inline futuristic logo (SVG)

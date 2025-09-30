@@ -1,5 +1,5 @@
 import os
-import ssl
+#import ssl
 import logging
 from tqdm import tqdm
 
@@ -20,26 +20,26 @@ from pytorch_lightning.callbacks import ModelCheckpoint
 from pytorch_lightning.loggers import TensorBoardLogger
 from pytorch_lightning.strategies import DDPStrategy
 
-import requests
-from huggingface_hub import configure_http_backend
+#import requests
+#from huggingface_hub import configure_http_backend
 
 # ---------------- SSL / HF bypass (your original setup) ----------------
-print("Attempting to disable SSL verification for Hugging Face Hub...")
-def backend_factory() -> requests.Session:
-    session = requests.Session()
-    session.verify = False  # Disables certificate verification
-    return session
-configure_http_backend(backend_factory=backend_factory)
-print("SSL verification for Hugging Face Hub should be disabled.")
+#print("Attempting to disable SSL verification for Hugging Face Hub...")
+#def backend_factory() -> requests.Session:
+#    session = requests.Session()
+#    session.verify = False  # Disables certificate verification
+#    return session
+#configure_http_backend(backend_factory=backend_factory)
+#print("SSL verification for Hugging Face Hub should be disabled.")
 
 # DANGER: This globally disables all SSL certificate checks.
 # Highly insecure; keep only if your environment absolutely requires it.
-try:
-    _create_unverified_https_context = ssl._create_unverified_context
-except AttributeError:
-    pass
-else:
-    ssl._create_default_https_context = _create_unverified_https_context
+#try:
+#    _create_unverified_https_context = ssl._create_unverified_context
+#except AttributeError:
+#    pass
+#else:
+#    ssl._create_default_https_context = _create_unverified_https_context
 # ----------------------------------------------------------------------
 
 

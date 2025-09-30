@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.git
+*.gitignore
+*.DS_Store
+.env
+data/
+Datasets/
+processed_frames/
+tb_logs/
+checkpoints/

@@ -62,25 +62,25 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
 
         with gr.Row(elem_id="hub-topbar"):
 
-            # Left spacer (for perfect centering)
+            # # Left spacer (for perfect centering)
+            #
+            # left_spacer = gr.HTML("&nbsp;", elem_id="hub-left")
+            #
+            # # Centered title
+            #
+            # title_md = gr.Markdown(f"# {app_title}", elem_id="hub-title")
+            #
+            # # Right controls: theme toggle + logo
+            #
+            # with gr.Row(elem_id="hub-right"):
+            #
+            #     btn_theme = gr.Button("☀️" if dark_default else "🌙", elem_id="theme-toggle", variant="secondary")
 
-            left_spacer = gr.HTML("&nbsp;", elem_id="hub-left")
+                logo_html = gr.HTML('''
 
-            # Centered title
-
-            title_md = gr.Markdown(f"# {app_title}", elem_id="hub-title")
-
-            # Right controls: theme toggle + logo
-
-            with gr.Row(elem_id="hub-right"):
-
-                btn_theme = gr.Button("☀️" if dark_default else "🌙", elem_id="theme-toggle", variant="secondary")
-
-                gr.HTML('''
-
-        <div style="position: absolute; top: 10px; left: 10px; z-index: 1000;">
-
-        <svg width="210" height="84" viewBox="0 0 350 140" xmlns="http://www.w3.org/2000/svg">
+        <div style="display:flex; align-items:center; margin-left:10px;">
+            <div style="transform: scale(3.2); transform-origin: top left;">
+                <svg viewBox="0 0 350 140" xmlns="http://www.w3.org/2000/svg">
 
           <defs>
 
@@ -270,11 +270,22 @@ def build_hub(app_title: str = "Synthetic Content Detection Hub", dark_default: 
 
           <circle cx="340" cy="100" r="3" fill="#fbbc04"/>
 
-        </svg>
+                </svg>
 
+            </div>
+        
         </div>
 
         ''', elem_id="hub-logo")
+
+            # Center: title
+        title_md = gr.Markdown(f"# {app_title}", elem_id="hub-title")
+
+        # Right: theme toggle button
+        with gr.Row(elem_id="hub-right"):
+            btn_theme = gr.Button("☀️" if dark_default else "🌙",
+                                  elem_id="theme-toggle",
+                                  variant="secondary")
 
 
         # Bind theme toggle JS here (keeps app.py unchanged)
